@@ -55,21 +55,103 @@ Touch devices get on-screen controls automatically. Gameplay feedback uses short
 
 A strong non-AI game competes at full 100% weight. If you add AI, the game must still boot and finish with the AI gateway switched off.
 
-## What is in the box
+## Game overview: features and how they work
 
-- **Levels:** 1-1 "First Steps", 1-2 "The Toolkit", 1-3 "Snowy Village", 1-4 "Frozen Cliffs", 1-5 "Ice Cave", and 1-6 "Frost Golem's Keep".
-- **Checkpoints** save a respawn position for the current level; `R` still restarts from the level entrance.
-- **Skill shrines** grant and persist typed skills across deaths, restarts, and reloads. Level JSON can declare `requiredSkills` so direct level selection grants what is needed.
-- **Snowball** (`X`) freezes enemies, has limited ammo, and can break ice blocks. **Ice Dash** (`Shift`) dashes through danger with a cooldown and limited air use.
-- **Winter enemies:** Frost Stalkers telegraph and charge; Chillwings telegraph and dive. Icicles show a danger marker before falling. The Ice Cave includes slippery floors, a breakable block, and a switch-operated gate.
-- **Stats and polish:** the HUD tracks level time, falls, shards, ammo, and unlocked skills. Results show time, shards, deaths, and a simple star rating. Procedural particles, camera feedback, and synthesized tones provide feedback without external asset dependencies.
-- **How to Play:** open the multi-page guide from the title, Level Select, or pause menu (press `H`); it explains controls, progress, every winter mechanic, enemies, and menus.
-- **AI:** runtime AI is not enabled; the game makes no AI requests and works fully offline without environment variables.
-- **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
-- **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
-- **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
-- **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+Decodify is a six-stage, side-scrolling platform game. Explore, collect coins
+and shards, avoid hazards, learn abilities, and reach each stage's exit. The
+campaign starts with basic movement, introduces the abilities and winter
+enemies, then combines slippery terrain and puzzles before the Frost Golem
+fight.
+
+### Campaign and longer routes
+
+The stages are grouped into two worlds in Level Select:
+
+1. **Meadow World:** 1-1 "First Steps", 1-2 "The Toolkit", 1-3 "Snowy Village".
+2. **Winter World:** 1-4 "Frozen Cliffs", 1-5 "Ice Cave", 1-6 "Frost Golem's Keep".
+
+The source JSON maps are expanded into longer campaign routes by
+`src/levels/worlds.ts` when the game loads. Each built-in route is 96 tiles
+wide, with an extended floor, reachable one-way ledges, extra encounters and
+coin trails. The goal is at tile 90; checkpoints are placed at tiles 30 and 60.
+This keeps the source maps editable while giving the playable campaign more
+room to explore. See [docs/LEVEL_FORMAT.md](docs/LEVEL_FORMAT.md) for the map
+format and the route extension details.
+
+Level Select unlocks the next stage when you finish the current one. Press `U`
+there to unlock every stage for judging or testing. Number keys `1`–`6` select
+and start a stage when it is unlocked.
+
+### Lives, checkpoints, and saved progress
+
+- A new run starts with **three lives**. Enemy and hazard hits, or falling off
+  the level, cost a life. If lives remain, you respawn at the latest checkpoint
+  or skill shrine; otherwise the run ends.
+- Checkpoints update your respawn location when touched. Pressing `R` restarts
+  the stage from its entrance rather than from the latest checkpoint.
+- Skill unlocks, completed-stage unlocks, and best coin/score records are saved
+  in browser local storage. Skill unlocks survive reloads; run counters do not.
+- Shards count once per stage per run, even if you die and respawn. Coins are
+  worth 10 points and shards are worth 50.
+
+### Abilities and combat
+
+- **Skill shrines** unlock abilities and double as checkpoints. Snowball
+  (`X`) throws a limited-ammo projectile that freezes regular enemies and breaks
+  ice blocks. Ammo pickups replenish it. Ice Dash (`Shift`) is a short burst
+  with a cooldown, brief protection from damage, and one use while airborne
+  before landing.
+- **Frost Stalkers** warn before charging; **Chillwings** warn before diving.
+  Stomp ordinary enemies from above or freeze them with a snowball.
+- **Frost Golem** is the final boss with nine health points across three
+  phases. Its telegraphed attacks include a charge, icicle rain, and a ground
+  slam. Snowballs damage it; charging into a wall stuns and damages it. Defeat
+  it to open the keep gates.
+
+### Terrain, hazards, and other level objects
+
+- Ice tiles reduce traction, so the hero takes longer to accelerate and stop.
+- Icicles mark their impact area before falling. Spikes damage on contact.
+- In the Ice Cave, throw a snowball at the marked ice block and touch the
+  switch to open the gate with the matching `gateId`.
+- Springs launch the hero upward; one-way ledges can be jumped through from
+  below; moving platforms support and carry the hero. NPCs display dialogue
+  when approached.
+- The physics bodies for enemies and platforms are separate from their artwork.
+  Ground enemies spawn at floor height; the Frost Golem uses extra vertical
+  clearance for its larger body. Platform collisions let the hero land on top
+  instead of passing through.
+
+### HUD, results, and guide
+
+The HUD shows coins, score, lives, unlocked skills, snowball ammo, shards,
+elapsed stage time, and falls. The Frost Golem stage also displays its health
+and phase. Completing a stage shows time, shards, deaths, coins, score, lives,
+and a simple rating; it also records personal coin and score bests.
+
+Press `H` on the title screen, Level Select, or pause menu to open the
+multi-page **How to Play** guide. It explains controls, objectives, abilities,
+enemies, hazards, puzzles, and menus.
+
+### Visuals, audio, tuning, and AI status
+
+Most game art is generated as canvas textures in `src/core/textures.ts`;
+example character PNGs are in `public/assets/`. Particles, camera feedback,
+and short synthesized tones add feedback without external audio files. Press
+`~` during play to adjust physics values such as gravity and jump height.
+
+There is **no runtime AI gameplay feature**: dialogue and levels are authored
+in the project, and the game makes no AI requests. An optional unused
+OpenAI-compatible client and Vite `/llm` development proxy are present for
+future experimentation; they are not required to run the game. See
+[docs/AI.md](docs/AI.md) before connecting a provider.
+
+### Validation and tests
+
+`npm run validate` checks level map shape, legend characters, spawn locations,
+and goals. `npm test` runs Vitest unit tests, `npm run test:e2e` runs the
+Playwright browser smoke tests, and `npm run check` runs validation,
+type-checking, unit tests, and a production build.
 
 ## Project map
 
@@ -84,7 +166,7 @@ src/
   data/legend.ts          map character -> tile kind rules
   entities/               Player, winter enemies/boss, skills, checkpoints, hazards, puzzles
   levels/                 worlds.ts + world1/*.json
-  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
+  scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result, HowToPlay
   systems/                input, save, run state, level builder
   ui/                     Button, TuningPanel, TouchControls
   utils/                  math, level validation
