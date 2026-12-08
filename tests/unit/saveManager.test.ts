@@ -27,6 +27,25 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-2')).toBe(true);
   });
 
+  it('persists unlocked skills across instances and avoids duplicate grants', () => {
+    const storage = memoryStorage();
+    const first = new SaveManager(storage);
+    expect(first.unlockSkill('snowball')).toBe(true);
+    expect(first.unlockSkill('snowball')).toBe(false);
+
+    const second = new SaveManager(storage);
+    expect(second.hasSkill('snowball')).toBe(true);
+    expect(second.snapshot.unlockedSkills).toEqual(['snowball']);
+  });
+
+  it('adds required skills in one persisted operation', () => {
+    const storage = memoryStorage();
+    const first = new SaveManager(storage);
+    first.unlockSkills(['snowball', 'iceDash']);
+
+    expect(new SaveManager(storage).snapshot.unlockedSkills).toEqual(['snowball', 'iceDash']);
+  });
+
   it('keeps the best values, never the worst', () => {
     const save = new SaveManager(memoryStorage());
     save.recordBest('1-1', { coins: 10, score: 500 });
@@ -38,10 +57,12 @@ describe('SaveManager', () => {
   it('resets to defaults', () => {
     const save = new SaveManager(memoryStorage());
     save.unlock('1-2');
+    save.unlockSkill('snowball');
     save.recordBest('1-1', { coins: 5, score: 50 });
     save.reset();
 
     expect(save.isUnlocked('1-2')).toBe(false);
+    expect(save.hasSkill('snowball')).toBe(false);
     expect(save.bestFor('1-1')).toBeUndefined();
   });
 
@@ -57,6 +78,19 @@ describe('SaveManager', () => {
     storage.setItem('decodify.save.v1', JSON.stringify({ version: 99, unlocked: ['1-9'] }));
     const save = new SaveManager(storage);
     expect(save.isUnlocked('1-9')).toBe(false);
+  });
+
+  it('migrates existing version 1 saves without losing progress', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({ version: 1, unlocked: ['1-2'], best: { '1-1': { coins: 3, score: 40 } } }),
+    );
+    const migrated = new SaveManager(storage);
+
+    expect(migrated.isUnlocked('1-2')).toBe(true);
+    expect(migrated.bestFor('1-1')).toEqual({ coins: 3, score: 40 });
+    expect(migrated.snapshot.unlockedSkills).toEqual([]);
   });
 
   it('works with no storage at all (SSR / tests)', () => {

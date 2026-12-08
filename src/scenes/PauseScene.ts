@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
+import type { HowToPlayScene } from '@/scenes/HowToPlayScene';
 
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
@@ -39,9 +40,12 @@ export class PauseScene extends Phaser.Scene {
     });
     new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
     new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    new Button(this, GAME.WIDTH / 2, 412, 'How to Play  (H)', {
+      onClick: () => this.openHowToPlay(),
+    });
 
     this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
+      .text(GAME.WIDTH / 2, 466, 'ESC / P  resume      R  restart      Q  quit', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#c9d6e8',
@@ -49,10 +53,22 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ESC', () => this.resume());
-    this.input.keyboard?.on('keydown-P', () => this.resume());
-    this.input.keyboard?.on('keydown-R', () => this.restart());
-    this.input.keyboard?.on('keydown-Q', () => this.quit());
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.isHowToPlayOpen()) this.getGuide().close();
+      else this.resume();
+    });
+    this.input.keyboard?.on('keydown-P', () => {
+      if (!this.isHowToPlayOpen()) this.resume();
+    });
+    this.input.keyboard?.on('keydown-R', () => {
+      if (!this.isHowToPlayOpen()) this.restart();
+    });
+    this.input.keyboard?.on('keydown-Q', () => {
+      if (!this.isHowToPlayOpen()) this.quit();
+    });
+    this.input.keyboard?.on('keydown-H', () => {
+      if (!this.isHowToPlayOpen()) this.openHowToPlay();
+    });
   }
 
   private resume(): void {
@@ -74,5 +90,17 @@ export class PauseScene extends Phaser.Scene {
     manager.stop(SCENES.HUD);
     manager.stop(SCENES.GAME);
     manager.start(SCENES.LEVEL_SELECT);
+  }
+
+  private openHowToPlay(): void {
+    this.scene.launch(SCENES.HOW_TO_PLAY, { parentScene: SCENES.PAUSE });
+  }
+
+  private isHowToPlayOpen(): boolean {
+    return this.scene.isActive(SCENES.HOW_TO_PLAY);
+  }
+
+  private getGuide(): HowToPlayScene {
+    return this.scene.get(SCENES.HOW_TO_PLAY) as HowToPlayScene;
   }
 }

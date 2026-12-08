@@ -21,6 +21,21 @@ describe('validateLevel', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('accepts supported required skills', () => {
+    const { errors } = validateLevel(level({ requiredSkills: ['snowball', 'iceDash'] }));
+    expect(errors).toEqual([]);
+  });
+
+  it('rejects unsupported required skills', () => {
+    const { errors } = validateLevel(level({ requiredSkills: ['teleport'] }));
+    expect(errors.join('\n')).toContain('array of supported skill names');
+  });
+
+  it('rejects a non-array requiredSkills value', () => {
+    const { errors } = validateLevel(level({ requiredSkills: 'snowball' }));
+    expect(errors.join('\n')).toContain('array of supported skill names');
+  });
+
   it('rejects ragged rows', () => {
     const { errors } = validateLevel(level({ map: ['#####', '#...'] }));
     expect(errors.join('\n')).toContain('all rows must match');

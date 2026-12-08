@@ -27,11 +27,20 @@ All keys live in `TEX` in `src/core/textures.ts`.
 | `tile-grass`  | 32×32  | Solid tiles with nothing solid above them |
 | `tile-dirt`   | 32×32  | Solid tiles with more solid tiles above   |
 | `tile-oneway` | 32×32  | One-way platforms                         |
+| `tile-ice`    | 32×32  | Slippery solid tiles                       |
+| `ice-gate`    | 32×64  | Switch-controlled or boss-locked barrier   |
+| `ice-block`   | 32×32  | Snowball-breakable block                   |
+| `ice-switch` | 32×32  | Puzzle switch                              |
 | `spike`       | 32×32  | Hazard tiles                              |
 | `spring`      | 32×32  | Bounce pads                               |
 | `platform`    | 96×24  | Moving platforms (3 tiles wide)           |
 | `coin`        | 24×24  | Collectible                               |
 | `goal`        | 32×96  | Level exit, bottom-anchored               |
+| `checkpoint`  | 32×32  | Respawn flag                               |
+| `shrine`      | 32×32  | Skill-unlock crystal                       |
+| `icicle`      | 32×32  | Falling warning hazard                    |
+| `snowball`    | 24×24  | Player projectile                          |
+| `shard`       | 24×24  | Run collectible                           |
 | `npc`         | 32×32  | Friendly NPC                              |
 | `walker`      | 64×32  | Enemy strip: 2 frames of 32×32            |
 | `hero`        | 256×32 | Player strip: 8 frames of 32×32           |
@@ -170,25 +179,15 @@ bundle. If you add a webfont, put the `.woff2` in `public/fonts/`, load it with
 
 ---
 
-## Audio is a participant challenge
+## Audio
 
-The starter ships with no `AudioManager`, no mute key, and no audio files. That
-is deliberate: browser autoplay policies and audio licensing are common
-time-sinks, and the base game's job is to teach structure, not mixing.
+The winter game uses short Web Audio oscillator tones via `src/core/sfx.ts`;
+there are no bundled audio files, third-party sound assets, or background
+music. Playback is guarded for browser environments without Web Audio support.
 
-Adding sound is **[challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice)**.
-It is an opt-in, not a missing file. The seams are:
-
-1. `public/audio/` for files;
-2. `PreloadScene.preload()` for `this.load.audio(...)`;
-3. a guarded `this.sound.play('key')` at the event site (`Player` jump,
-   `Coin.collect`, `GameScene.completeLevel`);
-4. music started on the first user gesture, not in `create()`;
-5. a mute toggle persisted like the tuning overrides.
-
-Keep it optional. The game must boot, play, and complete with every audio file
-deleted. If you add a track or a pack, record its license and credit here or in
-a `CREDITS.md` — “free” is not a license.
+For sample-based audio, [Challenge 11](CHALLENGES.md#challenge-11--give-it-a-voice)
+still provides the optional `public/audio/` and preload approach. Keep audio
+optional and record any third-party license or attribution here.
 
 ---
 

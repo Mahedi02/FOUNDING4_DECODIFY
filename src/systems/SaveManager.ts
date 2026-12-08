@@ -1,4 +1,5 @@
 import { SAVE_KEY } from '@/config/game';
+import { isSkill, type Skill } from '@/config/skills';
 
 /** Minimal storage interface so the save system is testable in Node. */
 export interface StorageLike {
@@ -18,12 +19,14 @@ export interface SaveData {
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /** Skills the player has permanently unlocked. */
+  unlockedSkills: Skill[];
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
 
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {}, unlockedSkills: [] };
 }
 
 function detectStorage(): StorageLike | null {
@@ -69,6 +72,9 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      unlockedSkills: Array.isArray(raw.unlockedSkills)
+        ? [...new Set(raw.unlockedSkills.filter(isSkill))]
+        : [],
     };
   }
 
@@ -86,6 +92,7 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      unlockedSkills: [...this.data.unlockedSkills],
     };
   }
 
@@ -105,6 +112,29 @@ export class SaveManager {
     for (const id of levelIds) {
       if (!this.isUnlocked(id)) {
         this.data.unlocked.push(id);
+        changed = true;
+      }
+    }
+    if (changed) this.persist();
+  }
+
+  hasSkill(skill: Skill): boolean {
+    return this.data.unlockedSkills.includes(skill);
+  }
+
+  /** Returns true only when this call adds a new skill. */
+  unlockSkill(skill: Skill): boolean {
+    if (this.hasSkill(skill)) return false;
+    this.data.unlockedSkills.push(skill);
+    this.persist();
+    return true;
+  }
+
+  unlockSkills(skills: readonly Skill[]): void {
+    let changed = false;
+    for (const skill of skills) {
+      if (!this.hasSkill(skill)) {
+        this.data.unlockedSkills.push(skill);
         changed = true;
       }
     }

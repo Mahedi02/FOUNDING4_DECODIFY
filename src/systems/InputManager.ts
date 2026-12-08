@@ -10,12 +10,23 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const SNOWBALL_KEYS = ['KeyX'];
+const DASH_KEYS = ['ShiftLeft', 'ShiftRight'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...SNOWBALL_KEYS,
+  ...DASH_KEYS,
+]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
+  private snowballQueued = false;
+  private dashQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -31,6 +42,8 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (SNOWBALL_KEYS.includes(event.code)) this.snowballQueued = true;
+      if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
     }
   };
 
@@ -73,6 +86,18 @@ class InputManager {
     return true;
   }
 
+  consumeSnowball(): boolean {
+    const queued = this.snowballQueued;
+    this.snowballQueued = false;
+    return queued;
+  }
+
+  consumeDash(): boolean {
+    const queued = this.dashQueued;
+    this.dashQueued = false;
+    return queued;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -82,6 +107,8 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.snowballQueued = false;
+    this.dashQueued = false;
   }
 
   destroy(): void {

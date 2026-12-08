@@ -19,6 +19,11 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   goal: 'goal',
+  checkpoint: 'checkpoint',
+  shrine: 'shrine',
+  icicle: 'icicle',
+  snowball: 'snowball',
+  shard: 'shard',
   spring: 'spring',
   spike: 'spike',
   platform: 'platform',
@@ -26,6 +31,10 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  tileIce: 'tile-ice',
+  iceGate: 'ice-gate',
+  iceBlock: 'ice-block',
+  iceSwitch: 'ice-switch',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -123,6 +132,54 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
   ctx.fillRect(6, 14, 3, 4);
   ctx.fillRect(23, 14, 3, 4);
+}
+
+function drawIceTile(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#7aa9c9';
+  ctx.fillRect(0, 7, 32, 25);
+  ctx.fillStyle = '#d9f3ff';
+  ctx.fillRect(0, 5, 32, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.fillRect(4, 12, 8, 2);
+  ctx.fillRect(21, 21, 6, 2);
+  ctx.strokeStyle = '#4f7794';
+  ctx.strokeRect(0.5, 7.5, 31, 24);
+}
+
+function drawIceGate(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 64);
+  ctx.fillStyle = '#5684a4';
+  ctx.fillRect(2, 0, 28, 64);
+  ctx.fillStyle = '#b7f0ff';
+  for (let y = 4; y < 64; y += 12) {
+    ctx.fillRect(6, y, 20, 3);
+  }
+  ctx.fillStyle = '#d9f3ff';
+  ctx.fillRect(5, 4, 3, 54);
+}
+
+function drawIceBlock(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#8ac6ff';
+  ctx.fillRect(1, 1, 30, 30);
+  ctx.strokeStyle = '#e5f7ff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, 2, 28, 28);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillRect(6, 6, 9, 3);
+}
+
+function drawIceSwitch(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#526579';
+  ctx.fillRect(3, 20, 26, 9);
+  ctx.fillStyle = '#a6d9f0';
+  ctx.fillRect(6, 14, 20, 7);
+  ctx.fillStyle = '#7ef2d0';
+  ctx.beginPath();
+  ctx.arc(16, 13, 6, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawSpike(ctx: Ctx): void {
@@ -236,6 +293,101 @@ function drawGoal(ctx: Ctx): void {
   ctx.lineTo(19, 18);
   ctx.closePath();
   ctx.fill();
+}
+
+function drawCheckpoint(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#d6e5f5';
+  ctx.fillRect(6, 3, 3, 28);
+  ctx.fillStyle = '#8ea8c4';
+  ctx.fillRect(9, 28, 17, 3);
+  ctx.fillStyle = '#8ac6ff';
+  ctx.beginPath();
+  ctx.moveTo(10, 4);
+  ctx.lineTo(27, 9);
+  ctx.lineTo(10, 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#d9f3ff';
+  ctx.fillRect(12, 7, 9, 2);
+}
+
+function drawIcicle(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#d9f3ff';
+  ctx.beginPath();
+  ctx.moveTo(5, 3);
+  ctx.lineTo(27, 3);
+  ctx.lineTo(16, 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#8ac6ff';
+  ctx.beginPath();
+  ctx.moveTo(16, 6);
+  ctx.lineTo(23, 6);
+  ctx.lineTo(16, 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(8, 5, 6, 2);
+}
+
+function drawSnowball(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  circle(ctx, 12, 12, 9);
+  ctx.fillStyle = '#b7f0ff';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  circle(ctx, 9, 9, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+}
+
+function drawShard(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#53bdc4';
+  ctx.beginPath();
+  ctx.moveTo(12, 2);
+  ctx.lineTo(21, 9);
+  ctx.lineTo(17, 21);
+  ctx.lineTo(7, 21);
+  ctx.lineTo(3, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#d9fff6';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#b7f0ff';
+  ctx.beginPath();
+  ctx.moveTo(12, 5);
+  ctx.lineTo(16, 10);
+  ctx.lineTo(12, 18);
+  ctx.lineTo(8, 10);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawShrine(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  circle(ctx, 16, 16, 14);
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.18)';
+  ctx.fill();
+  ctx.strokeStyle = '#7ef2d0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#b7f0ff';
+  ctx.beginPath();
+  ctx.moveTo(16, 5);
+  ctx.lineTo(23, 15);
+  ctx.lineTo(16, 27);
+  ctx.lineTo(9, 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(15, 9, 2, 12);
+  ctx.fillRect(12, 14, 8, 2);
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -433,11 +585,20 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileIce, 32, 32, drawIceTile);
+  makeCanvas(scene, TEX.iceGate, 32, 64, drawIceGate);
+  makeCanvas(scene, TEX.iceBlock, 32, 32, drawIceBlock);
+  makeCanvas(scene, TEX.iceSwitch, 32, 32, drawIceSwitch);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
+  makeCanvas(scene, TEX.checkpoint, 32, 32, drawCheckpoint);
+  makeCanvas(scene, TEX.shrine, 32, 32, drawShrine);
+  makeCanvas(scene, TEX.icicle, 32, 32, drawIcicle);
+  makeCanvas(scene, TEX.snowball, 24, 24, drawSnowball);
+  makeCanvas(scene, TEX.shard, 24, 24, drawShard);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {

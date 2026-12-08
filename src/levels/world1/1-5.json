@@ -1,0 +1,38 @@
+{
+  "id": "1-5",
+  "world": 2,
+  "name": "Ice Cave",
+  "theme": "winter",
+  "playerStart": { "x": 2, "y": 10 },
+  "requiredSkills": ["snowball", "iceDash"],
+  "legend": { "#": "solid", "=": "oneway", "^": "spike", "S": "spring", "~": "ice" },
+  "hint": "Ice is slippery. Break the blue block, then step on the switch to open the gate.",
+  "map": [
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "......=====............=====....",
+    "................................",
+    "................................",
+    "................................",
+    "###########~~~~~~~~~############",
+    "################################"
+  ],
+  "objects": [
+    { "type": "checkpoint", "x": 5, "y": 10 },
+    { "type": "ice.block", "x": 14, "y": 10 },
+    { "type": "pickup.snowballAmmo", "x": 12, "y": 10 },
+    { "type": "puzzle.switch", "gateId": "cave-exit", "x": 21, "y": 10 },
+    { "type": "puzzle.gate", "gateId": "cave-exit", "x": 27, "y": 10 },
+    { "type": "enemy.frostStalker", "x": 17, "y": 10 },
+    { "type": "enemy.chillwing", "x": 24, "y": 7 },
+    { "type": "collectible.shard", "id": "cave-star", "x": 18, "y": 6 },
+    { "type": "coin", "x": 7, "y": 6 },
+    { "type": "coin", "x": 8, "y": 6 },
+    { "type": "goal", "x": 30, "y": 10 }
+  ]
+}

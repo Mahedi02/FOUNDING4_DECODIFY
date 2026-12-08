@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { WINTER } from '@/config/winter';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
+import { playSynthTone } from '@/core/sfx';
 import type { PlayerSpec } from '@/content/player';
+import type { GameScene } from '@/scenes/GameScene';
 
 export const PLAYER_ANIM = {
   idle: 'player-idle',
@@ -38,6 +41,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private dashUntil = 0;
+  private airDashSpent = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -78,9 +83,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- horizontal movement -------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    const target = dir * TUNING.maxRun;
-    const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    if (time < this.dashUntil) {
+      this.body.setVelocityX(this.facing * WINTER.iceDashSpeed);
+    } else {
+      const target = dir * TUNING.maxRun;
+      const onIce =
+        onGround && (this.scene as GameScene).level?.isIceAt(this.x, this.body.bottom + 2);
+      const accel = onGround
+        ? onIce
+          ? dir !== 0
+            ? WINTER.iceRunAccel
+            : WINTER.iceRunDecel
+          : dir !== 0
+            ? TUNING.runAccel
+            : TUNING.runDecel
+        : TUNING.airAccel;
+      this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    }
+
+    if (onGround) this.airDashSpent = false;
 
     if (dir !== 0) {
       this.facing = dir;
@@ -93,6 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.buffer > 0) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
+        playSynthTone(440, 70);
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
@@ -144,6 +166,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.jumpCutDone = false;
   }
 
+  startIceDash(time: number): boolean {
+    const onGround = this.body.blocked.down;
+    if (!onGround && this.airDashSpent) return false;
+    if (!onGround) this.airDashSpent = true;
+    this.dashUntil = time + WINTER.iceDashDurationMs;
+    this.body.setVelocity(this.facing * WINTER.iceDashSpeed, 0);
+    this.invulnUntil = Math.max(this.invulnUntil, time + WINTER.iceDashInvulnerabilityMs);
+    return true;
+  }
+
   /**
    * Take a hit. Returns false when still invulnerable (nothing happened).
    */
@@ -153,6 +185,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnUntil = time + TUNING.invulnMs;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
+    playSynthTone(180, 90);
     this.play(PLAYER_ANIM.hurt, true);
 
     this.setTint(0xff8a8a);
@@ -160,10 +193,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  receiveDamageInvulnerability(time: number, duration: number): void {
+    this.invulnUntil = Math.max(this.invulnUntil, time + duration);
+  }
+
   /** Death animation. The scene decides when to restart. */
   kill(): void {
     if (this.dead) return;
     this.dead = true;
+    playSynthTone(110, 200);
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);

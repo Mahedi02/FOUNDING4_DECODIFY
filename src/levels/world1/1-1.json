@@ -135,6 +135,11 @@
       "y": 11
     },
     {
+      "type": "checkpoint",
+      "x": 17,
+      "y": 14
+    },
+    {
       "type": "enemy.walker",
       "x": 12,
       "y": 14

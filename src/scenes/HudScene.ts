@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
+import { save } from '@/systems/SaveManager';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
@@ -16,6 +17,12 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private skillsText!: Phaser.GameObjects.Text;
+  private ammoText!: Phaser.GameObjects.Text;
+  private bossText?: Phaser.GameObjects.Text;
+  private shardsText!: Phaser.GameObjects.Text;
+  private timerText!: Phaser.GameObjects.Text;
+  private deathsText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -48,9 +55,9 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .text(GAME.WIDTH / 2, 4, level?.name ?? '', {
         fontFamily: GAME.FONT,
-        fontSize: '17px',
+        fontSize: '14px',
         color: '#ffffff',
       })
       .setOrigin(0.5, 0)
@@ -60,6 +67,51 @@ export class HudScene extends Phaser.Scene {
     this.livesText = this.add
       .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.skillsText = this.add
+      .text(GAME.WIDTH - 118, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#b7f0ff',
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.ammoText = this.add
+      .text(254, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#b7f0ff',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.shardsText = this.add
+      .text(322, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#b7f0ff',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.timerText = this.add
+      .text(418, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#dbe7ff',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.deathsText = this.add
+      .text(548, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#ffb4b4',
+      })
+      .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
@@ -72,6 +124,19 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
+
+    if (level?.objects?.some((object) => object.type === 'enemy.frostGolem')) {
+      this.bossText = this.add
+        .text(GAME.WIDTH / 2, 64, '', {
+          fontFamily: GAME.MONO,
+          fontSize: '14px',
+          color: '#d9f3ff',
+          backgroundColor: '#0b1220dd',
+          padding: { x: 8, y: 4 },
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(DEPTH.hud);
+    }
 
     this.toast = this.add
       .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
@@ -93,6 +158,18 @@ export class HudScene extends Phaser.Scene {
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
+      bus.on('skills:changed', () => this.refreshStats()),
+      bus.on('ammo:changed', ({ ammo }) => this.ammoText.setText(`❄ ${ammo}`)),
+      bus.on('boss:health', ({ current, max, phase }) => {
+        this.bossText?.setText(`FROST GOLEM  ${'♥'.repeat(current)}${'♡'.repeat(max - current)}  PHASE ${phase}`);
+      }),
+      bus.on('shards:changed', ({ shards, levelShards }) =>
+        this.shardsText.setText(`✦ ${levelShards}  RUN ${shards}`),
+      ),
+      bus.on('timer:changed', ({ elapsedMs }) =>
+        this.timerText.setText(`TIME ${this.formatTime(elapsedMs)}`),
+      ),
+      bus.on('deaths:changed', ({ levelDeaths }) => this.deathsText.setText(`FALLS ${levelDeaths}`)),
       bus.on('toast', ({ text }) => this.showToast(text)),
     );
 
@@ -118,6 +195,22 @@ export class HudScene extends Phaser.Scene {
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
     this.livesText.setText(filled + empty);
+    this.shardsText.setText(`✦ ${gameState.levelShards}  RUN ${gameState.shards}`);
+    this.timerText.setText(`TIME ${this.formatTime(gameState.levelElapsedMs)}`);
+    this.deathsText.setText(`FALLS ${gameState.levelDeaths}`);
+    const skillIcons = save.snapshot.unlockedSkills
+      .map((skill) => (skill === 'snowball' ? '❄' : '»'))
+      .join(' ');
+    this.skillsText.setText(skillIcons ? `SKILLS ${skillIcons}` : '');
+  }
+
+  private formatTime(timeMs: number): string {
+    const totalSeconds = Math.floor(timeMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60)
+      .toString()
+      .padStart(2, '0');
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+    return `${minutes}:${seconds}`;
   }
 
   private showToast(text: string): void {

@@ -1,0 +1,35 @@
+{
+  "id": "1-6",
+  "world": 2,
+  "name": "Frost Golem's Keep",
+  "theme": "winter",
+  "playerStart": { "x": 2, "y": 10 },
+  "requiredSkills": ["snowball", "iceDash"],
+  "legend": { "#": "solid", "=": "oneway", "^": "spike", "S": "spring" },
+  "hint": "Freeze the Frost Golem or bait its charge into a wall to stun it.",
+  "map": [
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "......=====...........=====.....",
+    "................................",
+    "................................",
+    "................................",
+    "################################",
+    "################################"
+  ],
+  "objects": [
+    { "type": "puzzle.gate", "gateId": "boss-left", "x": 0, "y": 10 },
+    { "type": "puzzle.gate", "gateId": "boss-right", "x": 31, "y": 10 },
+    { "type": "checkpoint", "x": 3, "y": 10 },
+    { "type": "pickup.snowballAmmo", "x": 8, "y": 10 },
+    { "type": "pickup.snowballAmmo", "x": 27, "y": 10 },
+    { "type": "enemy.frostGolem", "x": 22, "y": 10 },
+    { "type": "collectible.shard", "id": "keep-star", "x": 16, "y": 7 },
+    { "type": "goal", "x": 30, "y": 10 }
+  ]
+}

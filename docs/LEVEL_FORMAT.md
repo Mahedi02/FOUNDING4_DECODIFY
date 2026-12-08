@@ -65,12 +65,13 @@ Objects are placed in tile units and may sit on empty tiles.
 | `id`          | string                         | yes      | Unique. Shown on level-select cards and saved as the key.  |
 | `world`       | number                         | yes      | Groups levels in level select.                             |
 | `name`        | string                         | yes      | Display name.                                              |
-| `theme`       | `"meadow" \| "cave" \| "dusk"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
+| `theme`        | `"meadow" \| "cave" \| "dusk" \| "winter"` | no       | Defaults to `"meadow"`. Unknown themes fall back silently. |
 | `tileSize`    | number                         | no       | Defaults to `32`. Change only if you know why.             |
 | `playerStart` | `{ x, y }`                     | yes      | Tile coordinates. Must not be inside a solid tile.         |
 | `legend`      | `{ "<char>": "<kind>" }`       | yes      | Maps map characters to tile kinds.                         |
 | `map`         | string[]                       | yes      | Rows of equal length. Max 400×400.                         |
 | `objects`     | object[]                       | no       | Everything that is not a tile.                             |
+| `requiredSkills` | `Skill[]`                    | no       | Automatically unlocked on entry; currently `snowball` or `iceDash`. |
 | `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
 
 Validation rules are enforced by `npm run validate`; see
@@ -94,6 +95,7 @@ Validation rules are enforced by `npm run validate`; see
 | `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
 | `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
 | `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| `ice`    | `~`          | Solid; slippery movement while standing on it. | Frosted ice tile |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.
@@ -138,6 +140,17 @@ passed through untouched — that is how each type gets its own options.
 | `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
+| `collectible.shard` | `id`              | One-time collectible worth 50 points; `id` defaults to its coordinates. |
+| `enemy.frostStalker` | —                | Telegraphs, then charges; can be stomped or frozen.  |
+| `enemy.chillwing` | —                  | Telegraphs, then dives; can be stomped or frozen.     |
+| `enemy.frostGolem` | —                 | Multi-phase boss; snowballs and charge stuns damage it. |
+| `checkpoint`     | —                   | Updates the current level's respawn point.            |
+| `shrine.skill`   | `skill`             | Unlocks `snowball` or `iceDash` and acts as a checkpoint. |
+| `hazard.icicle`  | `delayMs`           | Shows a warning, then falls and damages on contact.   |
+| `pickup.snowballAmmo` | —              | Restores snowball ammunition.                         |
+| `ice.block`      | —                   | Breakable with a snowball.                            |
+| `puzzle.switch`  | `gateId`            | Opens the matching gate when touched.                 |
+| `puzzle.gate`    | `gateId`            | Solid barrier, opened by a matching switch or boss defeat. |
 
 Example with options:
 
@@ -153,6 +166,19 @@ Example with options:
 
 ```json
 { "type": "platform.moving", "x": 23, "y": 13, "dx": 5, "dy": 0, "speed": 90 }
+```
+
+Checkpoint and skill shrine objects are also available:
+
+```json
+{ "type": "checkpoint", "x": 17, "y": 14 }
+{ "type": "shrine.skill", "skill": "snowball", "x": 11, "y": 14 }
+{ "type": "pickup.snowballAmmo", "x": 20, "y": 14 }
+{ "type": "hazard.icicle", "x": 26, "y": 14, "delayMs": 900 }
+{ "type": "collectible.shard", "id": "cave-star", "x": 18, "y": 6 }
+{ "type": "ice.block", "x": 14, "y": 10 }
+{ "type": "puzzle.switch", "gateId": "cave-exit", "x": 21, "y": 10 }
+{ "type": "puzzle.gate", "gateId": "cave-exit", "x": 27, "y": 10 }
 ```
 
 ### Where an object sits

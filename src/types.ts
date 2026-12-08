@@ -4,9 +4,10 @@
  * Everything here is data only. Nothing in this file imports Phaser, which is
  * why the level validator and the unit tests can use it in plain Node.
  */
+import type { Skill } from '@/config/skills';
 
 /** The kinds of tile the level loader understands. */
-export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring';
+export type TileKind = 'solid' | 'oneway' | 'spike' | 'spring' | 'ice';
 
 /** A point in **tile** units (fractional values are allowed). */
 export interface TilePoint {
@@ -45,11 +46,13 @@ export interface LevelDef {
   map: string[];
   /** Enemies, coins, NPCs, the goal, platforms… */
   objects?: SpawnSpec[];
+  /** Skills granted on entry, including when a judge selects a level directly. */
+  requiredSkills?: Skill[];
   /** Short line shown when the level starts. */
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'winter';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -65,6 +68,13 @@ export interface GameEvents {
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
+  'skills:changed': { skills: Skill[] };
+  'ammo:changed': { ammo: number };
+  'shards:changed': { shards: number; levelShards: number };
+  'timer:changed': { elapsedMs: number };
+  'deaths:changed': { deaths: number; levelDeaths: number };
+  'boss:health': { current: number; max: number; phase: number };
+  'boss:defeated': Record<string, never>;
   'level:started': {
     levelId: string;
     name: string;
@@ -86,4 +96,7 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  timeMs: number;
+  shards: number;
+  deaths: number;
 }

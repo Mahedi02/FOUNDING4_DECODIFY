@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { WINTER } from '@/config/winter';
 
 /**
  * Base class for anything the player can stomp.
@@ -16,6 +17,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   points = 100;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
+  private frozenUntil = 0;
+  private originalTint?: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
     super(scene, x, y, texture, frame);
@@ -27,10 +30,34 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
+    if (time < this.frozenUntil) {
+      this.setVelocity(0, 0);
+      return;
+    }
+    if (this.frozenUntil !== 0) {
+      this.frozenUntil = 0;
+      if (this.originalTint === undefined) this.clearTint();
+      else this.setTint(this.originalTint);
+      this.originalTint = undefined;
+    }
     if (this.alive) this.tick(time, delta);
   }
 
   protected abstract tick(time: number, delta: number): void;
+
+  freezeFor(durationMs: number): void {
+    if (!this.alive) return;
+    if (this.originalTint === undefined && this.isTinted) {
+      this.originalTint = this.tintTopLeft;
+    }
+    this.frozenUntil = Math.max(this.frozenUntil, this.scene.time.now + durationMs);
+    this.setTint(0x9beaff);
+    this.setVelocity(0, 0);
+  }
+
+  receiveSnowball(): void {
+    this.freezeFor(WINTER.snowballFreezeMs);
+  }
 
   /** Stomped: flatten, fade, then remove. */
   kill(): void {

@@ -1,9 +1,21 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { AmmoPickup } from '@/entities/AmmoPickup';
+import { Shard } from '@/entities/Shard';
+import { Checkpoint } from '@/entities/Checkpoint';
+import { IcicleHazard } from '@/entities/IcicleHazard';
+import { IceBlock } from '@/entities/IceBlock';
+import { IceGate } from '@/entities/IceGate';
+import { IceSwitch } from '@/entities/IceSwitch';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { SkillShrine } from '@/entities/SkillShrine';
 import { Walker } from '@/entities/enemies/Walker';
+import { FrostStalker } from '@/entities/enemies/FrostStalker';
+import { Chillwing } from '@/entities/enemies/Chillwing';
+import { FrostGolem } from '@/entities/enemies/FrostGolem';
+import { isSkill } from '@/config/skills';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -22,10 +34,49 @@ import { Walker } from '@/entities/enemies/Walker';
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
+registerEntity('collectible.shard', (scene, spec) =>
+  new Shard(
+    scene,
+    spec.x,
+    spec.y,
+    typeof spec.id === 'string' ? spec.id : `${spec.x},${spec.y}`,
+  ),
+);
+registerEntity('pickup.snowballAmmo', (scene, spec) => new AmmoPickup(scene, spec.x, spec.y));
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
+registerEntity('enemy.frostStalker', (scene, spec) => new FrostStalker(scene, spec.x, spec.y));
+registerEntity('enemy.chillwing', (scene, spec) => new Chillwing(scene, spec.x, spec.y));
+registerEntity('enemy.frostGolem', (scene, spec) => new FrostGolem(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+registerEntity('hazard.icicle', (scene, spec) => {
+  const delayMs = typeof spec.delayMs === 'number' && Number.isFinite(spec.delayMs)
+    ? spec.delayMs
+    : 0;
+  return new IcicleHazard(scene, spec.x, spec.y, delayMs);
+});
+
+registerEntity('ice.block', (scene, spec) => new IceBlock(scene, spec.x, spec.y));
+registerEntity('puzzle.gate', (scene, spec) => {
+  const gateId = typeof spec.gateId === 'string' ? spec.gateId : 'main';
+  return new IceGate(scene, spec.x, spec.y, gateId);
+});
+registerEntity('puzzle.switch', (scene, spec) => {
+  const gateId = typeof spec.gateId === 'string' ? spec.gateId : 'main';
+  return new IceSwitch(scene, spec.x, spec.y, gateId);
+});
+
+registerEntity('shrine.skill', (scene, spec) => {
+  if (!isSkill(spec.skill)) {
+    console.warn(`Invalid skill shrine skill "${String(spec.skill)}"; shrine skipped.`);
+    return null;
+  }
+  return new SkillShrine(scene, spec.x, spec.y, spec.skill);
+});
 
 registerEntity('platform.moving', (scene, spec) => {
   return new MovingPlatform(scene, spec.x, spec.y, {

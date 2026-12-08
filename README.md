@@ -1,8 +1,8 @@
 # Decodify: Decode December Online Preliminary Starter
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+Decodify is a 2D Phaser 3 + TypeScript winter platformer for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Six levels, three lives, coins, shards, stompable enemies, springs, moving platforms, NPCs with dialogue, checkpoints, skill shrines, a Frost Golem boss, a level validator, and a live physics tuning panel are playable.
 
 ## Prerequisites and quickstart
 
@@ -25,13 +25,16 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
+| Throw snowball (after unlock) | `X` |
+| Ice dash (after unlock) | `Shift` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| How to Play guide | `H` in the title, Level Select, or pause menu |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Gameplay feedback uses short synthesized tones; there are no external audio files or runtime AI calls.
 
 ## Hackathon rules and judging
 
@@ -54,7 +57,14 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **Levels:** 1-1 "First Steps", 1-2 "The Toolkit", 1-3 "Snowy Village", 1-4 "Frozen Cliffs", 1-5 "Ice Cave", and 1-6 "Frost Golem's Keep".
+- **Checkpoints** save a respawn position for the current level; `R` still restarts from the level entrance.
+- **Skill shrines** grant and persist typed skills across deaths, restarts, and reloads. Level JSON can declare `requiredSkills` so direct level selection grants what is needed.
+- **Snowball** (`X`) freezes enemies, has limited ammo, and can break ice blocks. **Ice Dash** (`Shift`) dashes through danger with a cooldown and limited air use.
+- **Winter enemies:** Frost Stalkers telegraph and charge; Chillwings telegraph and dive. Icicles show a danger marker before falling. The Ice Cave includes slippery floors, a breakable block, and a switch-operated gate.
+- **Stats and polish:** the HUD tracks level time, falls, shards, ammo, and unlocked skills. Results show time, shards, deaths, and a simple star rating. Procedural particles, camera feedback, and synthesized tones provide feedback without external asset dependencies.
+- **How to Play:** open the multi-page guide from the title, Level Select, or pause menu (press `H`); it explains controls, progress, every winter mechanic, enemies, and menus.
+- **AI:** runtime AI is not enabled; the game makes no AI requests and works fully offline without environment variables.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
@@ -72,7 +82,7 @@ src/
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
+  entities/               Player, winter enemies/boss, skills, checkpoints, hazards, puzzles
   levels/                 worlds.ts + world1/*.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
   systems/                input, save, run state, level builder
@@ -97,6 +107,10 @@ docs/                     CHALLENGES.md, CHARACTERS.md, AI.md, EXTENDING.md, LEV
 | Add an NPC | Add `"type": "npc.keeper"` in level JSON, or register a type in `src/content/index.ts` |
 | Add an enemy | Copy `Walker`, change `tick()`, register in `src/content/index.ts` |
 | Add a level | Copy `_template.json`, import and add it in `src/levels/worlds.ts` |
+| Add a checkpoint | Add `{ "type": "checkpoint", "x": 17, "y": 14 }` to a level's `objects` |
+| Add a skill shrine | Add `{ "type": "shrine.skill", "skill": "snowball", "x": 11, "y": 14 }` to `objects` |
+| Add falling icicles | Add `{ "type": "hazard.icicle", "x": 26, "y": 14, "delayMs": 900 }` to `objects` |
+| Add an ice gate puzzle | Add matching `puzzle.gate` and `puzzle.switch` objects with a shared `gateId` |
 | Change physics feel | Press `~` and tune live, then copy values into `src/config/physics.ts` |
 | Add sound | Follow [CHALLENGES.md](docs/CHALLENGES.md#challenge-11--give-it-a-voice) |
 | Add runtime AI (Bonus) | Follow [docs/AI.md](docs/AI.md) |
@@ -116,6 +130,25 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 | `npm run test:e2e` | Run Playwright smoke test (`npx playwright install chromium` once) |
 | `npm run validate` | Validate every level JSON |
 | `npm run format` | Run Prettier across the project |
+
+## Manual playtest checklist
+
+- Start from the title screen, enter Level Select, and confirm `U` unlocks all six stages.
+- Play 1-1 to the checkpoint, lose a life, and confirm respawn at the flag; press `R` and confirm a full-level restart.
+- Collect a shrine skill, use `X` or `Shift`, reload the page, and confirm the unlock persists.
+- In the Ice Cave, throw a snowball at the breakable block and activate the switch to open its matching gate.
+- In the keep, watch the Frost Golem telegraph and change attacks, then defeat it and confirm the boss gates open.
+- Pause/resume, complete a level, and confirm time, shards, deaths, and rating appear on the result screen.
+- Check the browser console for runtime errors; the game should remain playable offline.
+
+## 2–5 minute demo outline
+
+1. **0:00–0:30 — Identity and progression:** show the title, Level Select, and the six-level winter sequence.
+2. **0:30–1:15 — Core controls:** move, jump, collect a shard, activate a checkpoint, and demonstrate respawn.
+3. **1:15–2:00 — Skills and puzzles:** show Snowball and Ice Dash, then break the ice block and open the switch gate.
+4. **2:00–3:30 — Enemy/boss showcase:** demonstrate enemy telegraphs, Frost Golem phases, and the gate opening on defeat.
+5. **3:30–4:15 — Craft and verification:** show the result stats, synthesized feedback, and `npm run check`; note that AI is optional and disabled.
+6. **4:15–5:00 — Wrap-up:** summarize the original mechanics and point viewers to this README and the level-format docs.
 
 ## Deploying (optional)
 

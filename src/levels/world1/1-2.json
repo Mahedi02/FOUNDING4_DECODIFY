@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Springs launch you higher. Ride the moving platform over the gap.",
+  "hint": "Touch the shrine to claim a winter skill. Springs launch you higher.",
   "map": [
     "........................................................................",
     "........................................................................",
@@ -54,6 +54,12 @@
       "type": "coin",
       "x": 9,
       "y": 14
+    },
+    {
+      "type": "shrine.skill",
+      "x": 11,
+      "y": 14,
+      "skill": "snowball"
     },
     {
       "type": "coin",

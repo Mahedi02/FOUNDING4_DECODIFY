@@ -6,6 +6,8 @@ import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
+import { Button } from '@/ui/Button';
+import type { HowToPlayScene } from '@/scenes/HowToPlayScene';
 
 interface Card {
   level: LevelDef;
@@ -27,8 +29,13 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    const theme = resolveTheme('winter');
     createBackground(this, theme, GAME.WIDTH);
+
+    this.add
+      .rectangle(GAME.WIDTH / 2, 82, 560, 92, 0x102338, 0.52)
+      .setStrokeStyle(1, 0xd9f3ff, 0.18);
+    this.add.rectangle(GAME.WIDTH / 2, GAME.HEIGHT - 30, GAME.WIDTH, 60, 0x102338, 0.78);
 
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
@@ -51,16 +58,20 @@ export class LevelSelectScene extends Phaser.Scene {
 
     let worldIndex = 0;
     for (const world of WORLDS) {
+      const rowY = 138 + worldIndex * 186;
       this.add
-        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
+        .rectangle(GAME.WIDTH / 2, rowY, 190, 26, 0x102338, 0.78)
+        .setStrokeStyle(1, 0xd9f3ff, 0.25);
+      this.add
+        .text(GAME.WIDTH / 2, rowY, world.name, {
           fontFamily: GAME.MONO,
-          fontSize: '14px',
-          color: '#ffe9a8',
+          fontSize: '15px',
+          color: '#fff0bd',
         })
         .setOrigin(0.5);
 
       world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, 168 + worldIndex * 210 + 108);
+        this.createCard(world, level, localIndex, rowY + 82);
       });
       worldIndex += 1;
     }
@@ -68,24 +79,46 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 34,
-        '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
+        GAME.HEIGHT - 58,
+        '← → select   ENTER play   1-9 quick play   U unlock all   ESC back',
+        { fontFamily: GAME.MONO, fontSize: '14px', color: '#eaf3ff' },
       )
       .setOrigin(0.5);
 
+    new Button(this, GAME.WIDTH / 2, GAME.HEIGHT - 24, 'How to Play  (H)', {
+      width: 210,
+      height: 36,
+      onClick: () => this.openHowToPlay(),
+    });
+
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
+    this.input.keyboard?.on('keydown-LEFT', () => {
+      if (!this.isHowToPlayOpen()) this.move(-1);
+    });
+    this.input.keyboard?.on('keydown-RIGHT', () => {
+      if (!this.isHowToPlayOpen()) this.move(1);
+    });
+    this.input.keyboard?.on('keydown-ENTER', () => {
+      if (!this.isHowToPlayOpen()) this.startSelected();
+    });
+    this.input.keyboard?.on('keydown-SPACE', () => {
+      if (!this.isHowToPlayOpen()) this.startSelected();
+    });
     this.input.keyboard?.on('keydown-U', () => {
+      if (this.isHowToPlayOpen()) return;
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart();
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.isHowToPlayOpen()) this.getGuide().close();
+      else this.scene.start(SCENES.TITLE);
+    });
+    this.input.keyboard?.on('keydown-H', () => {
+      if (!this.isHowToPlayOpen()) this.openHowToPlay();
+    });
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (this.isHowToPlayOpen()) return;
       const match = /^Digit([1-9])$/.exec(event.code);
       if (!match) return;
       const index = Number(match[1]) - 1;
@@ -99,7 +132,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
     const width = 230;
-    const height = 168;
+    const height = 128;
     const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
@@ -108,7 +141,7 @@ export class LevelSelectScene extends Phaser.Scene {
     frame.setStrokeStyle(2, 0xffffff, 0.2);
 
     const number = this.add
-      .text(0, -height / 2 + 8, level.id, {
+      .text(0, -height / 2 + 5, level.id, {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#9fb4cc',
@@ -116,7 +149,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     const name = this.add
-      .text(0, -22, level.name, {
+      .text(0, -14, level.name, {
         fontFamily: GAME.FONT,
         fontSize: '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
@@ -127,7 +160,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 24, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#b9c9dd',
@@ -136,7 +169,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 12, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         fontStyle: 'bold',
@@ -170,6 +203,18 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private move(delta: number): void {
     this.select(this.selected + delta);
+  }
+
+  private openHowToPlay(): void {
+    this.scene.launch(SCENES.HOW_TO_PLAY, { parentScene: SCENES.LEVEL_SELECT });
+  }
+
+  private isHowToPlayOpen(): boolean {
+    return this.scene.isActive(SCENES.HOW_TO_PLAY);
+  }
+
+  private getGuide(): HowToPlayScene {
+    return this.scene.get(SCENES.HOW_TO_PLAY) as HowToPlayScene;
   }
 
   private startSelected(): void {

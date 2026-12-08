@@ -29,6 +29,13 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  winter: {
+    sky: 0x182b48,
+    hillFar: 0x446a8b,
+    hillNear: 0x315675,
+    cloud: 0xd9f3ff,
+    accent: 0x9beaff,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

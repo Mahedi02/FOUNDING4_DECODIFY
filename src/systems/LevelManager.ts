@@ -34,6 +34,7 @@ export class LevelManager {
   goal?: Goal;
 
   private solidGrid = new Set<string>();
+  private iceGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -70,6 +71,12 @@ export class LevelManager {
     return this.solidGrid.has(`${col},${row}`);
   }
 
+  isIceAt(px: number, py: number): boolean {
+    const col = Math.floor(px / this.tileSize);
+    const row = Math.floor(py / this.tileSize);
+    return this.iceGrid.has(`${col},${row}`);
+  }
+
   private kindAt(x: number, y: number): TileKind | null {
     const row = this.def.map[y];
     if (!row) return null;
@@ -98,6 +105,11 @@ export class LevelManager {
           case 'oneway':
             this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
             break;
+          case 'ice':
+            this.iceGrid.add(`${x},${y}`);
+            this.solidGrid.add(`${x},${y}`);
+            this.scene.add.image(px, py, TEX.tileIce).setDepth(DEPTH.tiles);
+            break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
             break;
@@ -116,6 +128,7 @@ export class LevelManager {
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
       this.buildRunsInRow(y, 'solid', false);
+      this.buildRunsInRow(y, 'ice', false);
       this.buildRunsInRow(y, 'oneway', true);
     }
   }

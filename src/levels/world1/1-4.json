@@ -1,0 +1,37 @@
+{
+  "id": "1-4",
+  "world": 2,
+  "name": "Frozen Cliffs",
+  "theme": "winter",
+  "playerStart": { "x": 2, "y": 10 },
+  "requiredSkills": ["snowball"],
+  "legend": { "#": "solid", "=": "oneway", "^": "spike", "S": "spring" },
+  "hint": "The flag marks safety. Watch for the glowing warning before icicles fall.",
+  "map": [
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    ".............====...............",
+    "................................",
+    "................................",
+    "................................",
+    "###########....#################",
+    "###########....#################"
+  ],
+  "objects": [
+    { "type": "shrine.skill", "skill": "iceDash", "x": 5, "y": 10 },
+    { "type": "checkpoint", "x": 9, "y": 10 },
+    { "type": "enemy.chillwing", "x": 17, "y": 7 },
+    { "type": "hazard.icicle", "x": 21, "y": 10, "delayMs": 900 },
+    { "type": "hazard.icicle", "x": 25, "y": 10, "delayMs": 2200 },
+    { "type": "pickup.snowballAmmo", "x": 15, "y": 10 },
+    { "type": "collectible.shard", "id": "cliff-star", "x": 14, "y": 6 },
+    { "type": "coin", "x": 13, "y": 6 },
+    { "type": "coin", "x": 14, "y": 6 },
+    { "type": "goal", "x": 30, "y": 10 }
+  ]
+}

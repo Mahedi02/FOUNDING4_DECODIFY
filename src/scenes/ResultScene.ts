@@ -48,13 +48,18 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+    const stars = complete
+      ? '★'.repeat(data.deaths === 0 ? 3 : data.deaths < 3 ? 2 : 1)
+      : '—';
+    const lines = [
+      `Time              ${formatTime(data.timeMs)}`,
+      `Shards            ${data.shards}`,
+      `Deaths            ${data.deaths}`,
+      `Coins collected   ${data.coins}`,
+      `Score             ${data.score}`,
+      complete ? `Lives remaining   ${data.lives}` : 'Run ended',
+      `Rating            ${stars}`,
+    ];
 
     this.add
       .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
@@ -81,6 +86,15 @@ export class ResultScene extends Phaser.Scene {
         )
         .setOrigin(0.5)
         .setDepth(DEPTH.overlay);
+    }
+
+    function formatTime(timeMs: number): string {
+      const totalSeconds = Math.floor(timeMs / 1000);
+      const minutes = Math.floor(totalSeconds / 60)
+        .toString()
+        .padStart(2, '0');
+      const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+      return `${minutes}:${seconds}`;
     }
 
     if (complete && next) {

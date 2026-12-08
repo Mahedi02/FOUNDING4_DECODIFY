@@ -1,4 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
+import { isSkill } from '../config/skills';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
@@ -48,6 +49,12 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   }
   if (level.tileSize !== undefined && (!isFiniteNumber(level.tileSize) || level.tileSize <= 0)) {
     fail('`tileSize` must be a positive number when provided');
+  }
+  if (
+    level.requiredSkills !== undefined &&
+    (!Array.isArray(level.requiredSkills) || !level.requiredSkills.every(isSkill))
+  ) {
+    fail('`requiredSkills` must be an array of supported skill names when provided');
   }
 
   // ---- map -------------------------------------------------------------
