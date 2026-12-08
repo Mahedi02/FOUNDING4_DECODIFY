@@ -70,6 +70,105 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('long-route ledges are reachable and landings settle on the top surface', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    game.scene.start('Game', { levelId: '1-2' });
+  });
+  await page.waitForFunction(
+    () =>
+      (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game')?.levelDef?.id ===
+      '1-2',
+  );
+
+  const ledgeTop = await page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    const ledge = scene.level.oneways
+      .getChildren()
+      .find((platform: any) => platform.body.center.x > 1000);
+    if (!ledge) throw new Error('Extended route has no reachable one-way ledge.');
+
+    scene.tweens.pauseAll();
+    scene.player.body.reset(ledge.body.center.x, ledge.body.top - 60);
+    scene.player.setVelocity(0, 0);
+    return ledge.body.top;
+  });
+  await page.waitForFunction(
+    (top) => {
+      const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+      return scene.player.body.blocked.down && Math.abs(scene.player.body.bottom - top) <= 2;
+    },
+    ledgeTop,
+    { timeout: 5000 },
+  );
+  const landing = await page.evaluate((top) => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    return {
+      bottom: scene.player.body.bottom,
+      top,
+      grounded: scene.player.body.blocked.down,
+    };
+  }, ledgeTop);
+
+  expect(landing.grounded, JSON.stringify(landing)).toBe(true);
+  expect(Math.abs(landing.bottom - landing.top)).toBeLessThanOrEqual(2);
+
+  const movingPlatformTop = await page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    const platform = scene.groups.platforms.getChildren()[0];
+    scene.player.body.reset(platform.body.center.x, platform.body.top - 60);
+    scene.player.setVelocity(0, 0);
+    return platform.body.top;
+  });
+  await page.waitForFunction(
+    (top) => {
+      const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+      return scene.player.body.blocked.down && Math.abs(scene.player.body.bottom - top) <= 2;
+    },
+    movingPlatformTop,
+    { timeout: 5000 },
+  );
+  const movingLanding = await page.evaluate((top) => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    return { bottom: scene.player.body.bottom, top, grounded: scene.player.body.blocked.down };
+  }, movingPlatformTop);
+  expect(movingLanding.grounded).toBe(true);
+  expect(Math.abs(movingLanding.bottom - movingLanding.top)).toBeLessThanOrEqual(2);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('the Frost Golem settles on the upper floor instead of sinking into it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    game.scene.start('Game', { levelId: '1-6' });
+  });
+  await page.waitForFunction(
+    () =>
+      (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game')?.levelDef?.id ===
+      '1-6',
+  );
+  await page.waitForTimeout(500);
+
+  const golem = await page.evaluate(() => {
+    const scene = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game');
+    const enemy = scene.groups.enemies.getChildren()[0];
+    const floorRow = scene.level.def.map.findIndex(
+      (row: string, y: number) =>
+        y > scene.level.def.playerStart.y &&
+        [...row].filter((tile) => tile === '#' || tile === '~').length >=
+          scene.level.def.map[0].length / 2,
+    );
+    return { bottom: enemy.body.bottom, floorTop: floorRow * scene.level.tileSize };
+  });
+
+  expect(Math.abs(golem.bottom - golem.floorTop)).toBeLessThanOrEqual(3);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);

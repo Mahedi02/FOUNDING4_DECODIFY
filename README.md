@@ -131,25 +131,6 @@ Run `npm run check` before submitting. It verifies that the `Decodify` name is i
 | `npm run validate` | Validate every level JSON |
 | `npm run format` | Run Prettier across the project |
 
-## Manual playtest checklist
-
-- Start from the title screen, enter Level Select, and confirm `U` unlocks all six stages.
-- Play 1-1 to the checkpoint, lose a life, and confirm respawn at the flag; press `R` and confirm a full-level restart.
-- Collect a shrine skill, use `X` or `Shift`, reload the page, and confirm the unlock persists.
-- In the Ice Cave, throw a snowball at the breakable block and activate the switch to open its matching gate.
-- In the keep, watch the Frost Golem telegraph and change attacks, then defeat it and confirm the boss gates open.
-- Pause/resume, complete a level, and confirm time, shards, deaths, and rating appear on the result screen.
-- Check the browser console for runtime errors; the game should remain playable offline.
-
-## 2–5 minute demo outline
-
-1. **0:00–0:30 — Identity and progression:** show the title, Level Select, and the six-level winter sequence.
-2. **0:30–1:15 — Core controls:** move, jump, collect a shard, activate a checkpoint, and demonstrate respawn.
-3. **1:15–2:00 — Skills and puzzles:** show Snowball and Ice Dash, then break the ice block and open the switch gate.
-4. **2:00–3:30 — Enemy/boss showcase:** demonstrate enemy telegraphs, Frost Golem phases, and the gate opening on defeat.
-5. **3:30–4:15 — Craft and verification:** show the result stats, synthesized feedback, and `npm run check`; note that AI is optional and disabled.
-6. **4:15–5:00 — Wrap-up:** summarize the original mechanics and point viewers to this README and the level-format docs.
-
 ## Deploying (optional)
 
 `vite.config.ts` sets `base: './'`, so `dist/` works on Vercel, Netlify, or GitHub Pages. Never commit `.env.local` or put real provider keys in `VITE_` variables.

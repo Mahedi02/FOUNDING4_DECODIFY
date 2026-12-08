@@ -4,7 +4,88 @@ import level13 from './world1/1-3.json';
 import level14 from './world1/1-4.json';
 import level15 from './world1/1-5.json';
 import level16 from './world1/1-6.json';
-import type { LevelDef } from '@/types';
+import type { LevelDef, SpawnSpec } from '@/types';
+
+const LONG_LEVEL_WIDTH = 96;
+const EXTENDED_PLATFORM_X = [35, 51, 67, 83];
+
+function lengthenLevel(level: LevelDef): LevelDef {
+  const sourceWidth = level.map[0]?.length ?? 0;
+  if (sourceWidth >= LONG_LEVEL_WIDTH) return level;
+
+  const groundThreshold = Math.ceil(sourceWidth * 0.5);
+  const solidRows = level.map.map(
+    (row) => [...row].filter((tile) => tile === '#' || tile === '~').length,
+  );
+  const groundRow = solidRows.findIndex(
+    (count, y) => y > level.playerStart.y && count >= groundThreshold,
+  );
+  if (groundRow < 0) {
+    throw new Error(`Cannot extend level "${level.id}": no ground row found below the spawn.`);
+  }
+
+  const extendedMap = level.map.map((sourceRow, y) => {
+    const row = sourceRow.padEnd(LONG_LEVEL_WIDTH, '.').split('');
+    if (solidRows[y]! >= groundThreshold) {
+      const iceCount = [...sourceRow].filter((tile) => tile === '~').length;
+      const solidCount = [...sourceRow].filter((tile) => tile === '#').length;
+      row.fill(iceCount > solidCount ? '~' : '#', sourceWidth);
+    }
+
+    for (let x = 0; x < sourceWidth; x++) {
+      if (row[x] === '=' && y < groundRow - 3) row[x] = '.';
+    }
+    return row;
+  });
+
+  const platformRow = extendedMap[groundRow - 3];
+  if (!platformRow) {
+    throw new Error(`Cannot extend level "${level.id}": no room for reachable ledges.`);
+  }
+  for (const x of EXTENDED_PLATFORM_X) {
+    for (let offset = 0; offset < 4; offset++) {
+      if (platformRow[x + offset] === '.') platformRow[x + offset] = '=';
+    }
+  }
+  for (let y = 0; y < level.map.length; y++) {
+    for (let x = 0; x < sourceWidth; x++) {
+      if (level.map[y]?.[x] === '=' && y < groundRow - 3) platformRow[x] = '=';
+    }
+  }
+
+  const objects = (level.objects ?? [])
+    .filter((object) => object.type !== 'goal' && object.type !== 'checkpoint')
+    .map((object) => ({ ...object }));
+  const extendedObjects: SpawnSpec[] = [...objects];
+  const groundY = groundRow - 1;
+  const groundEnemyType =
+    objects.find((object) => object.type === 'enemy.frostStalker')?.type ??
+    objects.find((object) => object.type === 'enemy.walker')?.type ??
+    'enemy.frostStalker';
+
+  extendedObjects.push(
+    { type: 'checkpoint', x: 30, y: groundY },
+    { type: 'checkpoint', x: 60, y: groundY },
+    ...[40, 56, 73, 85].map((x) => ({ type: groundEnemyType, x, y: groundY })),
+    ...[34, 35, 50, 51, 66, 67, 82, 83].map((x) => ({
+      type: 'coin',
+      x,
+      y: groundRow - 4,
+    })),
+    { type: 'goal', x: 90, y: groundY },
+  );
+
+  for (const object of extendedObjects) {
+    if (object.type === 'enemy.frostGolem') object.y = groundRow - 2;
+    if (object.type === 'shrine.skill' && object.x < 12) object.x = 12;
+  }
+
+  return {
+    ...level,
+    map: extendedMap.map((row) => row.join('')),
+    objects: extendedObjects,
+  };
+}
 
 /**
  * The level list.
@@ -31,7 +112,7 @@ export const WORLDS: World[] = [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
       level13 as unknown as LevelDef,
-    ],
+    ].map(lengthenLevel),
   },
   {
     id: 2,
@@ -40,7 +121,7 @@ export const WORLDS: World[] = [
       level14 as unknown as LevelDef,
       level15 as unknown as LevelDef,
       level16 as unknown as LevelDef,
-    ],
+    ].map(lengthenLevel),
   },
 ];
 

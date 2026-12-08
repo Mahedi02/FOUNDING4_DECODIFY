@@ -77,6 +77,15 @@ Objects are placed in tile units and may sit on empty tiles.
 Validation rules are enforced by `npm run validate`; see
 [Validator](#validator) below.
 
+## Built-in campaign routes
+
+The six shipped campaign levels are expanded by `src/levels/worlds.ts` to a
+96-tile route at runtime. The extension continues the floor, adds reachable
+one-way ledges and encounters, places checkpoints at tiles 30 and 60, and moves
+the goal to tile 90. One-way ledges that are too high for a standard jump are
+lowered in the expanded route. Edit `lengthenLevel` in `worlds.ts` to change
+these campaign additions; custom levels registered at runtime are not expanded.
+
 ---
 
 ## The map
